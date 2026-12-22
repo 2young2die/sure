@@ -224,9 +224,10 @@ class Transfer < ApplicationRecord
   end
 
   # An auto-match suggestion nobody acted on: pending, both legs still
-  # standard, no fee and no notes. A refund link may take its place
-  # (Refund.link!, Family::AutoRefundMatchable); anything more is a transfer
-  # the user made or added to, and stays. The SQL form is
+  # standard, no fee and no notes. A refund link or another match may take its
+  # place (Refund.link!, Family::AutoRefundMatchable,
+  # TransferMatchesController#create); anything more is a transfer the user
+  # made or added to, and stays. The SQL form is
   # Family::AutoTransferMatchable#displaceable_transfer_sql.
   def untouched_suggestion?
     pending? && notes.blank? && fee_transactions.none? &&
