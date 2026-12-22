@@ -510,6 +510,23 @@ class Family::DataExporter
         }.to_json
       end
 
+      # Confirmed refund links and turned-down pairs. Suggestions are left out:
+      # a sync suggests them again where the setting is on.
+      [ [ "Refund", family_refunds ], [ "RejectedRefund", family_rejected_refunds ] ].each do |type, links|
+        links.find_each do |link|
+          lines << {
+            type: type,
+            data: {
+              id: link.id,
+              inflow_transaction_id: link.inflow_transaction_id,
+              outflow_transaction_id: link.outflow_transaction_id,
+              created_at: link.created_at,
+              updated_at: link.updated_at
+            }
+          }.to_json
+        end
+      end
+
       # Export trades with full data. Lots are rebuilt from trades on sync, so
       # a trade carries only what the user set on its lot: the lot's total
       # cost, and, on a sale, the trade whose lot it names to sell from. Trades
@@ -702,6 +719,20 @@ class Family::DataExporter
 
     def family_transfers
       Transfer.where(
+        inflow_transaction_id: family_transaction_ids,
+        outflow_transaction_id: family_transaction_ids
+      )
+    end
+
+    def family_refunds
+      Refund.confirmed.where(
+        inflow_transaction_id: family_transaction_ids,
+        outflow_transaction_id: family_transaction_ids
+      )
+    end
+
+    def family_rejected_refunds
+      RejectedRefund.where(
         inflow_transaction_id: family_transaction_ids,
         outflow_transaction_id: family_transaction_ids
       )
