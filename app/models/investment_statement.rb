@@ -45,6 +45,42 @@ class InvestmentStatement
     Money.new(portfolio_value, family.currency)
   end
 
+  # Portfolio value next to the money put in, per day of the period, shaped for
+  # the multi-series chart. The invested line is the value less the unrealized
+  # gains, i.e. the cost of the positions held plus uninvested cash. A purchase
+  # or a newly added account lifts both lines; only the gap between them is
+  # growth. Returns nil when the period has no value to draw.
+  def growth_chart(period: Period.last_30_days)
+    builder = Balance::ChartSeriesBuilder.new(
+      account_ids: investment_account_ids,
+      currency: family.currency,
+      period: period
+    )
+    gains = builder.gains_series.values.to_h { |point| [ point.date, point.value.amount ] }
+    points = builder.balance_series.values
+      .map { |point| [ point.date, point.value.amount, point.value.amount - gains.fetch(point.date, 0) ] }
+      .drop_while { |_, value, _| value.zero? }
+    return if points.size < 2
+
+    short_format = (points.last.first - points.first.first) > 120 ? "%b %y" : "%d. %b"
+    series = { value: [ 1, "var(--color-green-500)" ], invested: [ 2, "var(--color-gray-400)" ] }.map do |key, (column, color)|
+      {
+        name: I18n.t("models.investment_statement.growth_chart.#{key}"),
+        color: color,
+        values: points.map do |point|
+          {
+            date: point.first.iso8601,
+            label: Series.format_date(point.first),
+            short_label: I18n.l(point.first, format: short_format),
+            value: point[column].to_f.round(2)
+          }
+        end
+      }
+    end
+
+    { granularity: "day", series: series }
+  end
+
   # Total cash in investment accounts
   def cash_balance
     investment_accounts.sum { |a| convert_to_family_currency(a.cash_balance, a.currency) }

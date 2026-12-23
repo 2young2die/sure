@@ -2,4 +2,7 @@
 en:
   models:
     investment_statement:
+      growth_chart:
+        value: "Value"
+        invested: "Money put in"
       cash: Cash

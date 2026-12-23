@@ -611,6 +611,9 @@ class Provider::YahooFinance < Provider
       # normalize_currency_and_price already converts.
       "XETR" => { yahoo_suffix: ".DE", default_currency: "EUR" }, # Xetra
       "XFRA" => { yahoo_suffix: ".F",  default_currency: "EUR" }, # Frankfurt floor
+      # Yahoo has no Tradegate feed. Its listings carry the German ticker that
+      # also trades on the Frankfurt floor, so that price stands in.
+      "TGAT" => { yahoo_suffix: ".F",  default_currency: "EUR" }, # Tradegate
       "XMUN" => { yahoo_suffix: ".MU", default_currency: "EUR" }, # Munich
       "XSTU" => { yahoo_suffix: ".SG", default_currency: "EUR" }, # Stuttgart
       "XLON" => { yahoo_suffix: ".L",  default_currency: "GBP" },

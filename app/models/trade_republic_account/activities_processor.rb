@@ -323,6 +323,7 @@ class TradeRepublicAccount::ActivitiesProcessor
     def import_order_execution(event, detail, external_id, date, moves_cash: true, activity_label: nil)
       isin = detail[:isin].to_s
       quantity = parse_decimal(detail[:quantity])
+      quantity = quantity_from_amounts(detail) if moves_cash && (quantity.nil? || quantity.zero?)
 
       if isin.blank? || quantity.nil? || quantity.zero?
         record_incomplete_execution(event, date, missing: [ ("isin" if isin.blank?), ("quantity" if quantity.nil? || quantity.zero?) ].compact)
@@ -406,6 +407,27 @@ class TradeRepublicAccount::ActivitiesProcessor
       end
 
       true
+    end
+
+    # Some older executions state the price, the total and the costs but no
+    # share count. The count follows from those three; the list amount gives
+    # the direction (negative for buys). Bonds quote their price in percent, so
+    # the same division would be wrong for them.
+    def quantity_from_amounts(detail)
+      return if Provider::TradeRepublicClient.bond?(detail)
+
+      price = parse_decimal(detail[:price])&.abs
+      amount = parse_decimal(detail[:amount])&.abs
+      signed_amount = parse_decimal(detail[:signed_amount])
+      return if [ price, amount, signed_amount ].any? { |value| value.nil? || value.zero? }
+
+      costs = (parse_decimal(detail[:fees])&.abs || 0) + (parse_decimal(detail[:taxes])&.abs || 0)
+      is_buy = signed_amount.negative?
+      gross = is_buy ? amount - costs : amount + costs
+      return unless gross.positive?
+
+      quantity = (gross / price).round(6)
+      is_buy ? quantity : -quantity
     end
 
     # The cash leg of an order. The detail total ("Total" / "Summe") is what

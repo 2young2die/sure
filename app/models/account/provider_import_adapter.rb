@@ -751,6 +751,14 @@ class Account::ProviderImportAdapter
         raise ArgumentError, "Entry with external_id '#{external_id}' already exists with different entryable type: #{entry.entryable_type}"
       end
 
+      # A trade the user moved to another security keeps that correction as a
+      # whole, for example the new share and count after a consolidation the
+      # provider never reports. Other edits do not stop the reimport.
+      if entry.persisted? && entry.user_modified? && entry.entryable.locked?(:security_id)
+        record_skip(entry, determine_skip_reason(entry))
+        return entry
+      end
+
       # Always update Trade attributes (works for both new and existing records)
       trade_attributes = {
         security: security,

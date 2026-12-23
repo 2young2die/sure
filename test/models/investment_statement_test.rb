@@ -15,6 +15,31 @@ class InvestmentStatementTest < ActiveSupport::TestCase
     assert_equal 900, @statement.holdings_value
   end
 
+  test "growth_chart separates the value from the money put in" do
+    account = create_investment_account(balance: 1300)
+    security = Security.create!(ticker: "GROW", name: "Grow")
+    yesterday = Date.yesterday
+    { yesterday => 100, Date.current => 120 }.each do |date, price|
+      account.holdings.create!(security: security, date: date, qty: 10, price: price, amount: price * 10, currency: "USD", cost_basis: 90)
+      account.balances.create!(date: date, currency: "USD", balance: price * 10 + 100, cash_balance: 100,
+                               start_cash_balance: 100, start_non_cash_balance: price * 10, flows_factor: 1)
+    end
+
+    chart = @statement.growth_chart(period: Period.last_7_days)
+    value, invested = chart[:series].map { |series| series[:values].map { |point| point[:value] } }
+
+    assert_equal [ 1100.0, 1300.0 ], value
+    assert_equal [ 1000.0, 1000.0 ], invested
+    assert_equal yesterday.iso8601, chart[:series].first[:values].first[:date]
+    assert_equal [ "Value", "Money put in" ], chart[:series].map { |series| series[:name] }
+  end
+
+  test "growth_chart is nil without any value to draw" do
+    create_investment_account(balance: 0)
+
+    assert_nil @statement.growth_chart(period: Period.last_7_days)
+  end
+
   test "portfolio_value converts foreign-currency accounts to family currency" do
     create_investment_account(balance: 1921.92, cash_balance: -162, currency: "USD")
     create_investment_account(balance: 1000, cash_balance: 1000, currency: "EUR")

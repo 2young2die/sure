@@ -1049,6 +1049,25 @@ class TradeRepublicAccountActivitiesProcessorTest < ActiveSupport::TestCase
     assert_not_nil find_trade("trade_republic_event_evt_complete")
   end
 
+  test "derives a missing share count from price, total and costs" do
+    detail = { price: "1.8", amount: "8501.00", fees: "1.00" }
+    buy = order_execution_detail(event_id: "evt_no_qty_buy", quantity: nil, isin: "US0378331005", amount: "8501.00")
+      .deep_merge(detail: detail.merge(signed_amount: -8501.0))
+    sell = order_execution_detail(event_id: "evt_no_qty_sell", quantity: nil, isin: "US0378331005", amount: "899.00")
+      .deep_merge(detail: { price: "1.8", fees: "1.00", signed_amount: 899.0 })
+    undirected = order_execution_detail(event_id: "evt_no_sign", quantity: nil, isin: "US0378331005", amount: "8501.00")
+      .deep_merge(detail: detail)
+    @tr_account.update!(raw_timeline_payload: [ buy, sell, undirected ])
+
+    TradeRepublicAccount::ActivitiesProcessor.new(@tr_account.reload).process
+
+    bought = find_trade("trade_republic_event_evt_no_qty_buy")
+    assert_in_delta 4722.2222, bought.trade.qty, 0.0001
+    assert_equal BigDecimal("8501"), bought.amount
+    assert_in_delta(-500, find_trade("trade_republic_event_evt_no_qty_sell").trade.qty, 0.0001)
+    assert_nil find_trade("trade_republic_event_evt_no_sign")
+  end
+
   test "logs nothing when every order execution has its detail" do
     assert_no_difference -> { incomplete_execution_logs.count } do
       import_event(order_execution_detail(event_id: "evt_complete", quantity: "2.0", isin: "US0378331005", amount: "460.00"))

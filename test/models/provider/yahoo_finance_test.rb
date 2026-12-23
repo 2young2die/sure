@@ -1305,6 +1305,10 @@ class Provider::YahooFinanceTest < ActiveSupport::TestCase
     assert_equal "BBCA.JK",     @provider.send(:normalize_symbol, "BBCA", "XIDX")
   end
 
+  test "normalize_symbol prices Tradegate listings on the Frankfurt floor" do
+    assert_equal "HBC1.F", @provider.send(:normalize_symbol, "HBC1", "TGAT")
+  end
+
   test "normalize_symbol does not double-suffix already suffixed symbols" do
     assert_equal "RELIANCE.NS", @provider.send(:normalize_symbol, "RELIANCE.NS", "XNSE")
     assert_equal "500325.BO",   @provider.send(:normalize_symbol, "500325.BO", "XBOM")

@@ -154,6 +154,8 @@ en:
       investment_summary:
         title: "Investments"
         total_return: "Total Return"
+        growth_chart_label: "Portfolio value and invested money over time"
+        growth_chart_hint: "The gap between the lines is your gain or loss."
         holding: "Holding"
         weight: "Weight"
         value: "Value"

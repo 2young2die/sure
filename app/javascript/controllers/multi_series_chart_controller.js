@@ -56,11 +56,32 @@ export default class extends Controller {
     );
     const showYearRow = granularity === "month" && years.size > 1;
 
+    const maxValue =
+      d3.max(series, (s) => d3.max(s.values, (v) => Number(v.value) || 0)) || 0;
+    const minValue =
+      d3.min(series, (s) => d3.min(s.values, (v) => Number(v.value) || 0)) || 0;
+    // Netted totals can be negative, for example a month with only refunds.
+    // Keep zero on the axis so the sign of each point is readable.
+    const y = d3
+      .scaleLinear()
+      .domain([
+        minValue < 0 ? minValue * 1.1 : 0,
+        maxValue > 0 ? maxValue * 1.1 : minValue < 0 ? 0 : 1,
+      ])
+      .nice();
+
+    // Some locales write thousands out in full ("300.000 €"), so the axis gets
+    // the room its longest label needs.
+    const longestLabel = d3.max(
+      y.ticks(4),
+      (tick) => this._formatCompact(tick).length,
+    );
+
     const margin = {
       top: 12,
       right: 12,
       bottom: showYearRow ? 44 : 28,
-      left: 56,
+      left: Math.max(56, longestLabel * 6.5 + 16),
     };
     const innerWidth = width - margin.left - margin.right;
     const innerHeight = height - margin.top - margin.bottom;
@@ -86,20 +107,7 @@ export default class extends Controller {
     // Centre its dot and label so the total is still visible.
     const xAt = (index) => (points === 1 ? innerWidth / 2 : x(index));
 
-    const maxValue =
-      d3.max(series, (s) => d3.max(s.values, (v) => Number(v.value) || 0)) || 0;
-    const minValue =
-      d3.min(series, (s) => d3.min(s.values, (v) => Number(v.value) || 0)) || 0;
-    // Netted totals can be negative, for example a month with only refunds.
-    // Keep zero on the axis so the sign of each point is readable.
-    const y = d3
-      .scaleLinear()
-      .domain([
-        minValue < 0 ? minValue * 1.1 : 0,
-        maxValue > 0 ? maxValue * 1.1 : minValue < 0 ? 0 : 1,
-      ])
-      .nice()
-      .range([innerHeight, 0]);
+    y.range([innerHeight, 0]);
 
     this._drawGrid(group, y, innerWidth);
 
@@ -265,7 +273,8 @@ export default class extends Controller {
       if (
         index === 0 ||
         index === points - 1 ||
-        index % step === 0 ||
+        // The last point is always labelled, so its neighbour must not be.
+        (index % step === 0 && points - 1 - index >= step * 0.75) ||
         (showYearRow && isYearStart)
       ) {
         labelled.add(index);
@@ -279,7 +288,10 @@ export default class extends Controller {
       .join("text")
       .attr("x", (_value, index) => xAt(index))
       .attr("y", innerHeight + 16)
-      .attr("text-anchor", "middle")
+      // On a dense series the last point sits at the edge of the plot.
+      .attr("text-anchor", (_value, index) =>
+        points > 31 && index === points - 1 ? "end" : "middle",
+      )
       .attr("class", "text-secondary fill-current")
       .style("font-size", "11px")
       .style("display", (_value, index) =>

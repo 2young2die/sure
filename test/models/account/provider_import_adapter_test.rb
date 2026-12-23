@@ -753,6 +753,23 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
     end
   end
 
+  test "a trade the user corrected keeps its security and share count on reimport" do
+    adapter = Account::ProviderImportAdapter.new(accounts(:investment))
+    attributes = { external_id: "consolidated_trade", security: securities(:aapl), quantity: 25, price: 10,
+                   amount: 250, currency: "USD", date: Date.current, source: "plaid" }
+
+    entry = adapter.import_trade(**attributes)
+    entry.trade.update!(security: securities(:msft), qty: 24, price: BigDecimal("10.4167"))
+    entry.trade.lock_saved_attributes!
+    entry.mark_user_modified!
+    adapter.import_trade(**attributes)
+
+    trade = entry.reload.trade
+    assert_equal securities(:msft), trade.security
+    assert_equal 24, trade.qty
+    assert_equal "user_modified", adapter.skipped_entries.last[:reason]
+  end
+
   test "imports trade with provider exchange rate" do
     investment_account = accounts(:investment)
     adapter = Account::ProviderImportAdapter.new(investment_account)

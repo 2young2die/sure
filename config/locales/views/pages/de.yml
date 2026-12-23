@@ -116,6 +116,8 @@ de:
       investment_summary:
         title: Investments
         total_return: "Gesamtrendite"
+        growth_chart_label: "Depotwert und eingesetztes Geld im Zeitverlauf"
+        growth_chart_hint: "Der Abstand zwischen den Linien ist dein Gewinn oder Verlust."
         holding: "Position"
         weight: "Gewicht"
         value: "Wert"
