@@ -309,7 +309,8 @@ class ReportsController < ApplicationController
     def report_access_digest
       Digest::SHA256.hexdigest([
         accessible_accounts.map(&:id).sort.join(","),
-        Current.user.finance_accounts.pluck(:id).sort.join(",")
+        Current.user.finance_accounts.pluck(:id).sort.join(","),
+        Current.user.totals_accounts.pluck(:id).sort.join(",")
       ].join("|"))
     end
 
@@ -653,7 +654,7 @@ class ReportsController < ApplicationController
 
     # The period's reportable transactions with every Reports filter applied
     # (finance account scoping, tax-advantaged exclusion, tags, ...).
-    def report_transactions_scope(excluded_kinds:)
+    def report_transactions_scope(excluded_kinds:, accounts: Current.user.finance_accounts)
       transactions = Transaction
         .joins(:entry)
         .joins(entry: :account)
@@ -664,7 +665,7 @@ class ReportsController < ApplicationController
         .includes(entry: :account, category: :parent)
       transactions = exclude_tax_advantaged_accounts(transactions)
 
-      apply_transaction_filters(transactions)
+      apply_transaction_filters(transactions, accounts: accounts)
     end
 
     # The period's largest expenses in the family currency, largest first.
@@ -695,7 +696,7 @@ class ReportsController < ApplicationController
 
     def build_transactions_breakdown
       # Exclude transfers, one-time, and CC payments (matching income_statement logic)
-      transactions = report_transactions_scope(excluded_kinds: Current.family.analytics_excluded_kinds)
+      transactions = report_transactions_scope(excluded_kinds: Current.family.analytics_excluded_kinds, accounts: summable_accounts)
 
       # Get trades in the period (matching income_statement logic)
       trades = Trade
@@ -714,7 +715,7 @@ class ReportsController < ApplicationController
         .includes(entry: :account, category: :parent)
       trades = exclude_tax_advantaged_accounts(trades)
 
-      trades = apply_entry_filters(trades)
+      trades = apply_entry_filters(trades, accounts: summable_accounts)
 
       # Get sort parameters
       sort_by = %w[amount count].include?(params[:sort_by]) ? params[:sort_by] : "amount"
@@ -1102,8 +1103,17 @@ class ReportsController < ApplicationController
       }
     end
 
-    def apply_transaction_filters(scope)
-      scope = apply_entry_filters(scope)
+    # The accounts behind the per-category sums. Accounts shared as totals_only
+    # count, unless a filter could narrow a sum down to one of their entries.
+    def summable_accounts
+      narrowed = filter_tag_ids.any? ||
+        params.values_at(:filter_account_id, :filter_amount_min, :filter_amount_max, :filter_date_start, :filter_date_end).any?(&:present?)
+
+      narrowed ? Current.user.finance_accounts : Current.user.totals_accounts
+    end
+
+    def apply_transaction_filters(scope, accounts: Current.user.finance_accounts)
+      scope = apply_entry_filters(scope, accounts: accounts)
 
       scope = scope.with_any_tag(filter_tags.map(&:id)) if filter_tags.any?
 
@@ -1128,10 +1138,8 @@ class ReportsController < ApplicationController
     end
 
     # Filters applicable to both transactions and trades (entry-level + category)
-    def apply_entry_filters(scope)
-      # Scope to user's finance accounts
-      finance_account_ids = Current.user&.finance_accounts&.pluck(:id) || []
-      scope = scope.where(entries: { account_id: finance_account_ids })
+    def apply_entry_filters(scope, accounts: Current.user.finance_accounts)
+      scope = scope.where(entries: { account_id: accounts.pluck(:id) })
 
       # Filter by category (including subcategories)
       if params[:filter_category_id].present?
@@ -1199,7 +1207,7 @@ class ReportsController < ApplicationController
         .includes(entry: :account, category: [])
       transactions = exclude_tax_advantaged_accounts(transactions)
 
-      transactions = apply_transaction_filters(transactions)
+      transactions = apply_transaction_filters(transactions, accounts: summable_accounts)
 
       # Group by category, type, and month
       breakdown = {}

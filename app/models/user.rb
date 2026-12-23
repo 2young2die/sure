@@ -236,6 +236,12 @@ class User < ApplicationRecord
     family.accounts.included_in_finances_for(self)
   end
 
+  # Includes accounts shared as totals_only; for sums only, see
+  # Account.counted_in_totals_for.
+  def totals_accounts
+    family.accounts.counted_in_totals_for(self)
+  end
+
   # Other family members who have granted this user access to their personal
   # budget (see BudgetShare). Used to build the budget owner switcher.
   def budget_owners_shared_with_me

@@ -117,10 +117,12 @@ class Account < ApplicationRecord
     manual.where.not(status: :pending_deletion)
   }
 
-  # All accounts a user can access (owned + shared with them)
+  # All accounts a user can access (owned + shared with them). A totals_only
+  # share grants no access.
   scope :accessible_by, ->(user) {
     left_joins(:account_shares)
-      .where("accounts.owner_id = :uid OR account_shares.user_id = :uid", uid: user.id)
+      .where("accounts.owner_id = :uid OR (account_shares.user_id = :uid AND account_shares.permission <> :totals_only)",
+             uid: user.id, totals_only: AccountShare::TOTALS_ONLY)
       .distinct
   }
 
@@ -139,6 +141,7 @@ class Account < ApplicationRecord
             SELECT 1 FROM account_shares
             WHERE account_shares.account_id = accounts.id
               AND account_shares.user_id = users.id
+              AND account_shares.permission <> 'totals_only'
           )
       )
     SQL
@@ -176,8 +179,22 @@ class Account < ApplicationRecord
       .distinct
   }
 
-  # Accounts that count in a user's financial calculations
+  # Accounts that count in a user's financial calculations and that they may
+  # see. Safe for lists of accounts, balances or entries.
   scope :included_in_finances_for, ->(user) {
+    left_joins(:account_shares)
+      .where(
+        "accounts.owner_id = :uid OR " \
+        "(account_shares.user_id = :uid AND account_shares.include_in_finances = true AND account_shares.permission <> :totals_only)",
+        uid: user.id, totals_only: AccountShare::TOTALS_ONLY
+      )
+      .distinct
+  }
+
+  # included_in_finances_for plus the accounts shared as totals_only. Use it
+  # only for sums over income and spending, never to list accounts, balances
+  # or entries.
+  scope :counted_in_totals_for, ->(user) {
     left_joins(:account_shares)
       .where(
         "accounts.owner_id = :uid OR " \
@@ -990,9 +1007,9 @@ class Account < ApplicationRecord
 
     owned_by?(user) ||
       if account_shares.loaded?
-        account_shares.any? { |s| s.user_id == user.id }
+        account_shares.any? { |s| s.user_id == user.id && !s.totals_only? }
       else
-        account_shares.exists?(user: user)
+        account_shares.granting_access.exists?(user: user)
       end
   end
 
@@ -1002,7 +1019,7 @@ class Account < ApplicationRecord
 
   def permission_for(user)
     return :owner if owned_by?(user)
-    account_shares.find_by(user: user)&.permission&.to_sym
+    account_shares.granting_access.find_by(user: user)&.permission&.to_sym
   end
 
   def share_with!(user, permission: "read_only", include_in_finances: true)

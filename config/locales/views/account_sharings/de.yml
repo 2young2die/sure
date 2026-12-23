@@ -15,6 +15,8 @@ de:
         read_write_description: Kann kategorisieren, mit Tags versehen und Notizen hinzufügen
         read_only: Nur ansehen
         read_only_description: Kann nur Kontodaten ansehen
+        totals_only: Nur Summen
+        totals_only_description: Zählt in den Einnahmen und Ausgaben mit, aber Konto, Kontostand und Einzelbuchungen bleiben verborgen
       save: Freigabeeinstellungen speichern
       owner_label: "Eigentümer: %{name}"
       shared_with_count:

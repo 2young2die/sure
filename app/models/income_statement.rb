@@ -9,7 +9,7 @@ class IncomeStatement
 
   # `accounts:` overrides the account scope entirely (e.g. a personal
   # budget's "owned accounts only" view) instead of inferring it from
-  # `user.finance_accounts`. `user` is still kept for cache-key/estimate
+  # `user.totals_accounts`. `user` is still kept for cache-key/estimate
   # purposes when both are given.
   def initialize(family, user: nil, accounts: nil)
     @family = family
@@ -202,8 +202,8 @@ class IncomeStatement
 
   def totals_for(period, account_ids: nil, tag_ids: nil)
     scope = family.transactions.visible.excluding_pending.merge(Entry.excluding_scheduled).in_period(period)
-    scope = scope.where(entries: { account_id: account_ids }) if account_ids.present?
-    scope = scope.with_any_tag(tag_ids) if tag_ids.present?
+    scope = visible_entries_only(scope).where(entries: { account_id: account_ids }) if account_ids.present?
+    scope = visible_entries_only(scope).with_any_tag(tag_ids) if tag_ids.present?
 
     totals(transactions_scope: scope, date_range: period.date_range)
   end
@@ -314,7 +314,7 @@ class IncomeStatement
       key = period_total_cache_key(period, tag_ids)
       @totals_for_period[key] ||= begin
         scope = family.transactions.visible.excluding_pending.merge(Entry.excluding_scheduled).in_period(period)
-        scope = scope.with_any_tag(tag_ids) if tag_ids.present?
+        scope = visible_entries_only(scope).with_any_tag(tag_ids) if tag_ids.present?
         totals_query(transactions_scope: scope, date_range: period.date_range)
       end
     end
@@ -383,11 +383,19 @@ class IncomeStatement
       ]) { CategoryStats.new(family, interval:, account_ids: included_account_ids).call }
     end
 
+    # A tag or account filter could narrow a sum down to a single entry of an
+    # account shared as totals_only, so filtered sums leave those accounts out.
+    def visible_entries_only(scope)
+      return scope if @accounts || user.nil?
+
+      scope.where(entries: { account_id: user.finance_accounts.select(:id) })
+    end
+
     def included_account_ids
       @included_account_ids ||= if @accounts
         @accounts.pluck(:id)
       elsif user
-        user.finance_accounts.pluck(:id)
+        user.totals_accounts.pluck(:id)
       end
     end
 
