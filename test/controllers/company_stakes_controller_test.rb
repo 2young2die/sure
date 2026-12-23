@@ -25,6 +25,33 @@ class CompanyStakesControllerTest < ActionDispatch::IntegrationTest
     assert_includes today.notes, "8,500 of 25,500 (33.33%)"
   end
 
+  test "the form as rendered creates an account in the chosen currency" do
+    get new_company_stake_path(step: "manual")
+    assert_difference -> { CompanyStake.count } do
+      submit_form(
+        "account[name]" => "GmbH", "account[currency]" => "EUR",
+        "account[accountable_attributes][company_value]" => "2500000.00",
+        "account[accountable_attributes][own_shares]" => "8500",
+        "account[accountable_attributes][total_shares]" => "25500",
+        "account[accountable_attributes][initial_balance]" => "8500.00"
+      )
+    end
+
+    account = Account.where(accountable_type: "CompanyStake").order(:created_at).last
+    assert_equal [ "EUR", BigDecimal("833333.33"), 8_500 ], [ account.currency, account.balance, account.opening_anchor_balance ]
+  end
+
+  test "the edit form as rendered changes only what was edited" do
+    account = create_stake
+    get edit_company_stake_path(account)
+    submit_form("account[accountable_attributes][company_value]" => "6000000.00")
+
+    assert_redirected_to account_path(account)
+    account.reload
+    assert_equal [ "USD", 2_000_000, 8_500 ], [ account.currency, account.balance, account.opening_anchor_balance ]
+    assert_equal 5.years.ago.to_date, account.opening_anchor_date
+  end
+
   test "ignores a submitted balance" do
     assert_equal 1_000_000, create_stake(balance: 5).balance
   end
@@ -101,6 +128,19 @@ class CompanyStakesControllerTest < ActionDispatch::IntegrationTest
   end
 
   private
+    # Posts the rendered form's own fields, as a browser would, so a field the
+    # form lost is missed here too.
+    def submit_form(values)
+      form = css_select("form[action^='/company_stakes']").sole
+      fields = form.css("input[name], select[name], textarea[name]").reject { |field| field["disabled"] || field["type"].in?(%w[file checkbox radio submit]) }
+      params = fields.to_h do |field|
+        [ field["name"], field.name == "select" ? field.at_css("option[selected]")&.[]("value") : field["value"].to_s ]
+      end
+      assert_empty values.keys - params.keys
+
+      post form["action"], params: Rack::Utils.parse_nested_query(Rack::Utils.build_query(params.merge(values).compact))
+    end
+
     def stake_params(balance: nil, **figures)
       { account: {
         name: "GmbH", balance: balance, currency: "USD", accountable_type: "CompanyStake", opening_balance_date: 5.years.ago.to_date,

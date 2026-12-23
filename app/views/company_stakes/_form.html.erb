@@ -5,11 +5,14 @@
 
   <div class="space-y-2">
     <%= form.fields_for :accountable do |stake_form| %>
-      <%= stake_form.money_field :company_value,
-                                 label: t("company_stakes.form.company_value"),
-                                 currency_value_override: account.currency,
-                                 currency_source: "select[name='account[currency]']",
-                                 required: true %>
+      <%# Built on the account's form, so that its currency select is the account's
+          currency: there is no balance field to bring one. %>
+      <%= form.money_field :company_value,
+                           name: stake_form.field_name(:company_value),
+                           value: stake_form.object.company_value,
+                           label: t("company_stakes.form.company_value"),
+                           default_currency: Current.family.currency,
+                           required: true %>
 
       <div class="flex items-center gap-2">
         <%= stake_form.number_field :own_shares,
@@ -29,7 +32,7 @@
         <div class="flex items-center gap-2">
           <%= stake_form.money_field :initial_balance,
                                      label: t("company_stakes.form.purchase_price"),
-                                     currency_value_override: account.currency,
+                                     currency_value_override: account.currency.presence || Current.family.currency,
                                      currency_source: "select[name='account[currency]']",
                                      value: stake_form.object.initial_balance || (stake_form.object.purchase_price.amount if account.persisted?),
                                      hide_currency: true %>
