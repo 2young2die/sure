@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_190000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_210000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -677,6 +677,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_190000) do
     t.string "last_psu_ip"
     t.string "name"
     t.boolean "pending_account_setup", default: false
+    t.uuid "owner_id"
     t.string "psu_type"
     t.jsonb "raw_institution_payload"
     t.jsonb "raw_payload"
@@ -688,6 +689,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_190000) do
     t.date "sync_start_date"
     t.datetime "updated_at", null: false
     t.index ["family_id"], name: "index_enable_banking_items_on_family_id"
+    t.index ["owner_id"], name: "index_enable_banking_items_on_owner_id"
     t.index ["requested_consent_valid_until"], name: "index_enable_banking_items_on_requested_consent_for_stale_ip", where: "((last_psu_ip IS NOT NULL) AND (session_expires_at IS NULL))"
     t.index ["session_expires_at"], name: "index_enable_banking_items_on_session_expires_at_for_stale_ip", where: "(last_psu_ip IS NOT NULL)"
     t.index ["status"], name: "index_enable_banking_items_on_status"
@@ -3214,6 +3216,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_190000) do
   add_foreign_key "debug_log_entries", "users", on_delete: :nullify
   add_foreign_key "enable_banking_accounts", "enable_banking_items"
   add_foreign_key "enable_banking_items", "families"
+  add_foreign_key "enable_banking_items", "users", column: "owner_id", on_delete: :nullify
   add_foreign_key "entries", "account_statements", column: "reconciled_by_statement_id", on_delete: :nullify
   add_foreign_key "entries", "accounts", on_delete: :cascade
   add_foreign_key "entries", "entries", column: "parent_entry_id", on_delete: :cascade

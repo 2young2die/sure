@@ -448,6 +448,10 @@ class Account < ApplicationRecord
         cash_balance: cash_balance,
         currency: enable_banking_account.currency || "EUR"
       }
+      # The accounts belong to whoever signed in at the bank, also when an
+      # admin finishes the setup for them.
+      owner = enable_banking_account.enable_banking_item.owner
+      attributes[:owner] = owner if owner
 
       accountable_attributes = {}
       accountable_attributes[:subtype] = subtype if subtype.present?

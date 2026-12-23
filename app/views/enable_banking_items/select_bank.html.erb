@@ -70,7 +70,7 @@
           <%= render DS::Link.new(
                 text: t(".cancel"),
                 variant: :secondary,
-                href: settings_providers_path,
+                href: Current.user.admin? ? settings_providers_path : accounts_path,
                 data: { turbo_frame: "_top", action: "DS--dialog#close" }
               ) %>
         </div>

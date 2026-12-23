@@ -10,6 +10,10 @@ class Provider::EnableBankingAdapter < Provider::Base
     %w[Depository CreditCard]
   end
 
+  def self.connection_item_class
+    EnableBankingItem
+  end
+
   # Returns connection configurations for this provider
   def self.connection_configs(family:)
     return [] unless family.can_connect_enable_banking?
@@ -19,6 +23,7 @@ class Provider::EnableBankingAdapter < Provider::Base
       name: "Enable Banking",
       description: "Connect to your bank via Enable Banking",
       can_connect: true,
+      member_connectable: member_connectable? && family.has_enable_banking_credentials?,
       new_account_path: ->(accountable_type, return_to) {
         Rails.application.routes.url_helpers.new_enable_banking_item_path(
           accountable_type: accountable_type

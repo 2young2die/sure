@@ -3,10 +3,15 @@
     <% dialog.with_header(title: t(".link_enable_banking_title")) %>
     <% dialog.with_body do %>
         <% items = local_assigns[:enable_banking_items] || @enable_banking_items || Current.family.enable_banking_items.where.not(client_certificate: nil) %>
-        <% if items&.any? %>
+        <%# Members can add a connection with the household's credentials, but only
+            see and manage the connections they added. %>
+        <% configured_items = items.to_a %>
+        <% items = configured_items.select { |item| item.manageable_by?(Current.user) } %>
+        <% if configured_items.any? && (items.any? || !Current.user.admin?) %>
             <%
             # Find the first item with valid session to use for "Add Connection" button
-            item_for_new_connection = items.find(&:session_valid?)
+            item_for_new_connection = configured_items.find(&:session_valid?)
+            item_for_new_connection ||= configured_items.first unless Current.user.admin?
             # Check if any item needs initial connection (configured but no session yet)
             item_needing_connection = items.find { |i| !i.session_valid? && !i.session_expired? }
             %>

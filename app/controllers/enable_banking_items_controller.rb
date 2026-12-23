@@ -1,8 +1,17 @@
 class EnableBankingItemsController < ApplicationController
   include EnableBankingItems::MapsHelper
   include SafeProviderRedirect
+  include ConnectorAuthorizable
+
+  connects_provider EnableBankingItem
+
   before_action :set_enable_banking_item, only: [ :update, :destroy, :sync, :select_bank, :authorize, :reauthorize, :setup_accounts, :complete_account_setup, :new_connection ]
-  before_action :require_admin!, only: [ :new, :create, :link_accounts, :select_existing_account, :link_existing_account, :update, :destroy, :sync, :select_bank, :authorize, :callback, :reauthorize, :setup_accounts, :complete_account_setup, :new_connection ]
+  # Everything that enters or replaces the household's Enable Banking
+  # credentials stays with admins.
+  before_action :require_admin!, only: [ :create, :update, :link_accounts, :select_existing_account, :link_existing_account ]
+  before_action :require_connector_create!, only: [ :new, :callback, :new_connection ]
+  before_action :require_connector_create_or_manage!, only: [ :select_bank, :authorize ]
+  before_action :require_connector_manage!, only: [ :destroy, :sync, :reauthorize, :setup_accounts, :complete_account_setup ]
   skip_before_action :verify_authenticity_token, only: [ :callback ]
 
   OAUTH_STATE_SESSION_KEY = :enable_banking_oauth_states
@@ -47,14 +56,14 @@ class EnableBankingItemsController < ApplicationController
     end
     @enable_banking_item.revoke_session
     @enable_banking_item.destroy_later
-    redirect_to settings_providers_path, notice: t(".success", default: "Scheduled Enable Banking connection for deletion.")
+    redirect_to connections_path, notice: t(".success", default: "Scheduled Enable Banking connection for deletion.")
   end
 
   def sync
     unless @enable_banking_item.syncing?
       @enable_banking_item.sync_later
     end
-    if provider_panel_form?
+    if Current.user.admin? && provider_panel_form?
       return render_provider_panel("enable_banking", notice: t("settings.providers.sync_provider_in_progress"),
                                    enable_banking_items: Current.family.enable_banking_items.ordered)
     end
@@ -68,11 +77,11 @@ class EnableBankingItemsController < ApplicationController
   # Show bank selection page
   def select_bank
     unless @enable_banking_item.credentials_configured?
-      redirect_to settings_providers_path, alert: t(".credentials_required", default: "Please configure your Enable Banking credentials first.")
+      redirect_to connections_path, alert: t(".credentials_required", default: "Please configure your Enable Banking credentials first.")
       return
     end
 
-    @new_connection = params[:new_connection] == "true"
+    @new_connection = new_connection?
     @country_code = requested_country_code
 
     begin
@@ -98,13 +107,13 @@ class EnableBankingItemsController < ApplicationController
     psu_type   = params[:psu_type].presence || "personal"
 
     unless aspsp_name.present?
-      redirect_to settings_providers_path, alert: t(".bank_required", default: "Please select a bank.")
+      redirect_to connections_path, alert: t(".bank_required", default: "Please select a bank.")
       return
     end
 
     begin
-      pending_connection = pending_connection_for(aspsp_name, country_code) if params[:new_connection] == "true"
-      target_item = if params[:new_connection] == "true"
+      pending_connection = pending_connection_for(aspsp_name, country_code) if new_connection?
+      target_item = if new_connection?
         pending_connection || Current.family.enable_banking_items.create!(
           name: "Enable Banking Connection",
           aspsp_name: aspsp_name,
@@ -137,23 +146,23 @@ class EnableBankingItemsController < ApplicationController
       safe_redirect_to_provider(
         redirect_url,
         trusted_hosts: TRUSTED_ENABLE_BANKING_HOSTS,
-        fallback_path: settings_providers_path,
+        fallback_path: connections_path,
         fallback_alert: t(".invalid_redirect", default: "Invalid authorization URL received. Please try again.")
       )
     rescue Provider::EnableBanking::EnableBankingError => e
       if e.message.include?("REDIRECT_URI_NOT_ALLOWED")
         Rails.logger.error "Enable Banking redirect URI not allowed: #{e.message}"
-        redirect_to settings_providers_path, alert: t(".redirect_uri_not_allowed",
+        redirect_to connections_path, alert: t(".redirect_uri_not_allowed",
           default: "Redirect not allowed. Configure `%{callback_url}` in your Enable Banking application settings.",
           callback_url: enable_banking_callback_url)
       else
         Rails.logger.error "Enable Banking authorization error: #{e.message}"
-        redirect_to settings_providers_path, alert: t(".authorization_failed",
+        redirect_to connections_path, alert: t(".authorization_failed",
           default: "Failed to start authorization: %{message}", message: e.message)
       end
     rescue => e
       Rails.logger.error "Unexpected error in authorize: #{e.class}: #{e.message}"
-      redirect_to settings_providers_path, alert: t(".unexpected_error", default: "An unexpected error occurred. Please try again.")
+      redirect_to connections_path, alert: t(".unexpected_error", default: "An unexpected error occurred. Please try again.")
     end
   end
 
@@ -166,12 +175,12 @@ class EnableBankingItemsController < ApplicationController
 
     if error.present?
       Rails.logger.error "Enable Banking callback error: #{error} - #{error_description}"
-      redirect_to settings_providers_path, alert: t(".authorization_error", default: "Authorization failed: %{error}", error: error_description || error)
+      redirect_to connections_path, alert: t(".authorization_error", default: "Authorization failed: %{error}", error: error_description || error)
       return
     end
 
     unless code.present? && state.present?
-      redirect_to settings_providers_path, alert: t(".invalid_callback", default: "Invalid callback parameters.")
+      redirect_to connections_path, alert: t(".invalid_callback", default: "Invalid callback parameters.")
       return
     end
 
@@ -181,7 +190,7 @@ class EnableBankingItemsController < ApplicationController
     enable_banking_item = consume_oauth_state(state)
 
     unless enable_banking_item.present?
-      redirect_to settings_providers_path, alert: t(".item_not_found", default: "Connection not found.")
+      redirect_to connections_path, alert: t(".item_not_found", default: "Connection not found.")
       return
     end
 
@@ -197,10 +206,10 @@ class EnableBankingItemsController < ApplicationController
       redirect_to accounts_path, notice: t(".success", default: "Successfully connected to your bank. Your accounts are being synced.")
     rescue Provider::EnableBanking::EnableBankingError => e
       Rails.logger.error "Enable Banking session creation error: #{e.message}"
-      redirect_to settings_providers_path, alert: t(".session_failed", default: "Failed to complete authorization: %{message}", message: e.message)
+      redirect_to connections_path, alert: t(".session_failed", default: "Failed to complete authorization: %{message}", message: e.message)
     rescue => e
       Rails.logger.error "Unexpected error in callback: #{e.class}: #{e.message}"
-      redirect_to settings_providers_path, alert: t(".unexpected_error", default: "An unexpected error occurred. Please try again.")
+      redirect_to connections_path, alert: t(".unexpected_error", default: "An unexpected error occurred. Please try again.")
     end
   end
 
@@ -229,12 +238,12 @@ class EnableBankingItemsController < ApplicationController
       safe_redirect_to_provider(
         redirect_url,
         trusted_hosts: TRUSTED_ENABLE_BANKING_HOSTS,
-        fallback_path: settings_providers_path,
+        fallback_path: connections_path,
         fallback_alert: t(".invalid_redirect", default: "Invalid authorization URL received. Please try again.")
       )
     rescue Provider::EnableBanking::EnableBankingError => e
       Rails.logger.error "Enable Banking reauthorization error: #{e.message}"
-      redirect_to settings_providers_path, alert: t(".reauthorization_failed",
+      redirect_to connections_path, alert: t(".reauthorization_failed",
         default: "Failed to re-authorize: %{message}", message: e.message)
     end
   end
@@ -252,7 +261,7 @@ class EnableBankingItemsController < ApplicationController
     enable_banking_item = Current.family.enable_banking_items.where.not(session_id: nil).first
 
     unless enable_banking_item.present?
-      redirect_to settings_providers_path, alert: t(".no_session", default: "No active Enable Banking connection. Please connect a bank first.")
+      redirect_to connections_path, alert: t(".no_session", default: "No active Enable Banking connection. Please connect a bank first.")
       return
     end
 
@@ -544,6 +553,22 @@ class EnableBankingItemsController < ApplicationController
   end
 
   private
+    # A new connection borrows the credentials of any of the household's
+    # connections, so a member may start one from a connection they don't
+    # manage. Without the flag the action changes the connection itself.
+    def require_connector_create_or_manage!
+      new_connection? ? require_connector_create! : require_connector_manage!
+    end
+
+    def new_connection?
+      params[:new_connection] == "true"
+    end
+
+    # Provider settings are for admins only.
+    def connections_path
+      Current.user.admin? ? settings_providers_path : accounts_path
+    end
+
     # The connection is created before the bank's page opens, so a later click
     # on the same bank, a back-and-retry or a failed start would leave an empty
     # connection behind. An earlier attempt at this bank with the same
@@ -563,7 +588,7 @@ class EnableBankingItemsController < ApplicationController
         )
         .where.missing(:enable_banking_accounts)
         .ordered
-        .first
+        .find { |item| item.manageable_by?(Current.user) }
     end
 
     # Pending states map state => item id, so parallel flows (two tabs) each
@@ -605,7 +630,7 @@ class EnableBankingItemsController < ApplicationController
 
       item_id = pending.delete(matched)
       session[OAUTH_STATE_SESSION_KEY] = pending
-      Current.family.enable_banking_items.find_by(id: item_id)
+      Current.family.enable_banking_items.find_by(id: item_id)&.then { |item| item if item.manageable_by?(Current.user) }
     end
 
     def pending_oauth_states
@@ -619,7 +644,7 @@ class EnableBankingItemsController < ApplicationController
     # Only a new connection can use another country. Existing-item flows keep the
     # item's own country, since they authorize against that item.
     def requested_country_code
-      return @enable_banking_item.country_code unless action_name == "new_connection" || params[:new_connection] == "true"
+      return @enable_banking_item.country_code unless action_name == "new_connection" || new_connection?
 
       code = params[:country_code].to_s.strip.upcase
       EnableBankingItem::COUNTRY_CODES.include?(code) ? code : @enable_banking_item.country_code

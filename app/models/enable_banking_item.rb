@@ -1,5 +1,10 @@
 class EnableBankingItem < ApplicationRecord
-  include Syncable, Provided, Unlinking, Encryptable, DestroyableLater
+  include Syncable, Provided, Unlinking, Encryptable, DestroyableLater, ProviderItemOwnable
+
+  # Each connection holds one consent, for the accounts of the person who
+  # signed in at the bank. The application credentials are the household's;
+  # members can use them to connect their own bank but never see or change them.
+  credential_scope :per_connection
 
   COUNTRIES = [
     [ "Austria (AT)", "AT" ],
