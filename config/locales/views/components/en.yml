@@ -93,6 +93,7 @@ en:
           debt_balance: Debt balance
           estimated_property_value: Estimated property value
           estimated_vehicle_value: Estimated vehicle value
+          estimated_company_stake_value: Estimated value of your shares
           holdings_value: Holdings value
           loan_remaining_balance: Remaining balance
           remaining_principal_balance: Remaining principal balance

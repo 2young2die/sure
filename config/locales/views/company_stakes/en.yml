@@ -1,0 +1,26 @@
+---
+en:
+  company_stakes:
+    edit:
+      edit: Edit %{account}
+    form:
+      company_value: Value of the whole company
+      own_shares: Your shares
+      purchase_date: Bought or founded on
+      purchase_price: Amount you invested
+      shares_hint: For example 8500 of 25500. Sure works out what your shares are worth.
+      total_shares: Total shares
+    new:
+      title: Enter company stake details
+    shares_label: "%{own} of %{total} (%{percent})"
+    tabs:
+      overview:
+        company_value: Value of the whole company
+        current_price: Value of your shares
+        edit_account_details: Edit account details
+        manual_value_hint: "This value was set by hand. The company value and your shares give %{amount}."
+        purchase_price: Amount you invested
+        shares: Your shares
+        trend: Gain
+        unknown: Unknown
+    valuation_note: "Company value %{value}, shares: %{shares}"

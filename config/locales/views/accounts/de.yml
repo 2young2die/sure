@@ -182,6 +182,7 @@ de:
       crypto: Krypto
       property: Immobilie
       vehicle: Fahrzeug
+      company_stake: Kapitalgesellschaft
       other_asset: Sonstiges Vermögen
       credit_card: Kreditkarte
       loan: Darlehen
@@ -235,6 +236,7 @@ de:
       other_liability: Sonstige Verbindlichkeiten
       property: Immobilien
       vehicle: Fahrzeuge
+      company_stake: Kapitalgesellschaften
     reconciliation_indicator:
       matched: "Alle Transaktionen abgeglichen"
       needs_attention: "Transaktionen müssen abgeglichen werden"

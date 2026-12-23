@@ -1,0 +1,26 @@
+---
+de:
+  company_stakes:
+    edit:
+      edit: "%{account} bearbeiten"
+    form:
+      company_value: Wert der ganzen Firma
+      own_shares: Deine Anteile
+      purchase_date: Gekauft oder gegründet am
+      purchase_price: Dein Einsatz
+      shares_hint: Zum Beispiel 8500 von 25500. Sure rechnet daraus den Wert deiner Anteile aus.
+      total_shares: Anteile insgesamt
+    new:
+      title: Beteiligung an einer Kapitalgesellschaft eingeben
+    shares_label: "%{own} von %{total} (%{percent})"
+    tabs:
+      overview:
+        company_value: Wert der ganzen Firma
+        current_price: Wert deiner Anteile
+        edit_account_details: Kontodaten bearbeiten
+        manual_value_hint: "Der Wert wurde von Hand gesetzt. Aus Firmenwert und Anteilen ergeben sich %{amount}."
+        purchase_price: Dein Einsatz
+        shares: Deine Anteile
+        trend: Zuwachs
+        unknown: Unbekannt
+    valuation_note: "Firmenwert %{value}, Anteile: %{shares}"

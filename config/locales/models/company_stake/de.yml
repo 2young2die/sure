@@ -1,0 +1,20 @@
+---
+de:
+  activerecord:
+    attributes:
+      # How the account form names these fields in its error messages.
+      account/accountable:
+        company_value: Firmenwert
+        own_shares: Deine Anteile
+        total_shares: Anteile insgesamt
+      company_stake:
+        company_value: Firmenwert
+        own_shares: Deine Anteile
+        purchase_date: Gekauft oder gegründet am
+        total_shares: Anteile insgesamt
+    errors:
+      models:
+        company_stake:
+          attributes:
+            purchase_date:
+              must_precede_entries: "muss vor der ältesten Buchung des Kontos liegen"

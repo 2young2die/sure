@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_210000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_220000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -553,6 +553,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_210000) do
     t.index ["family_id", "exchange_portfolio_id"], name: "index_coinstats_items_on_family_id_and_exchange_portfolio_id", unique: true, where: "(exchange_portfolio_id IS NOT NULL)"
     t.index ["family_id"], name: "index_coinstats_items_on_family_id"
     t.index ["status"], name: "index_coinstats_items_on_status"
+  end
+
+  create_table "company_stakes", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.decimal "company_value", precision: 19, scale: 4
+    t.datetime "created_at", null: false
+    t.jsonb "locked_attributes", default: {}
+    t.decimal "own_shares", precision: 19, scale: 4
+    t.string "subtype"
+    t.decimal "total_shares", precision: 19, scale: 4
+    t.datetime "updated_at", null: false
   end
 
   create_table "credit_cards", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|

@@ -1,0 +1,47 @@
+<%# locals: (account:, url:) %>
+
+<%= render "accounts/form", account: account, url: url, balance: false, opening_balance_date_label: t("company_stakes.form.purchase_date") do |form| %>
+  <%= render "shared/ruler", classes: "my-4" %>
+
+  <div class="space-y-2">
+    <%= form.fields_for :accountable do |stake_form| %>
+      <%= stake_form.money_field :company_value,
+                                 label: t("company_stakes.form.company_value"),
+                                 currency_value_override: account.currency,
+                                 currency_source: "select[name='account[currency]']",
+                                 required: true %>
+
+      <div class="flex items-center gap-2">
+        <%= stake_form.number_field :own_shares,
+                                    label: t("company_stakes.form.own_shares"),
+                                    placeholder: "8500",
+                                    value: stake_form.object.own_shares&.to_s("F")&.delete_suffix(".0"),
+                                    min: 0, step: "any", required: true %>
+        <%= stake_form.number_field :total_shares,
+                                    label: t("company_stakes.form.total_shares"),
+                                    placeholder: "25500",
+                                    value: stake_form.object.total_shares&.to_s("F")&.delete_suffix(".0"),
+                                    min: 0, step: "any", required: true %>
+      </div>
+      <p class="text-secondary text-sm"><%= t("company_stakes.form.shares_hint") %></p>
+
+      <% unless account.linked? %>
+        <div class="flex items-center gap-2">
+          <%= stake_form.money_field :initial_balance,
+                                     label: t("company_stakes.form.purchase_price"),
+                                     currency_value_override: account.currency,
+                                     currency_source: "select[name='account[currency]']",
+                                     value: stake_form.object.initial_balance || (stake_form.object.purchase_price.amount if account.persisted?),
+                                     hide_currency: true %>
+          <% if account.persisted? %>
+            <%= stake_form.hidden_field :initial_balance_shown,
+                                        value: stake_form.object.initial_balance_shown || stake_form.object.purchase_price.amount %>
+            <%= stake_form.date_field :purchase_date,
+                                      label: t("company_stakes.form.purchase_date"),
+                                      value: stake_form.object.purchase_date || account.opening_anchor_date %>
+          <% end %>
+        </div>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>

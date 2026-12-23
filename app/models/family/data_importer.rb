@@ -35,9 +35,10 @@ class Family::DataImporter
   PROPERTY_DETAIL_ATTRIBUTES = %w[year_built area_value area_unit].freeze
   PROPERTY_ADDRESS_ATTRIBUTES = %w[line1 line2 locality region county postal_code country].freeze
   VEHICLE_DETAIL_ATTRIBUTES = %w[make model year mileage_value mileage_unit].freeze
+  COMPANY_STAKE_DETAIL_ATTRIBUTES = %w[company_value own_shares total_shares].freeze
   ACCOUNTABLE_TYPE_CLASSES = {
     "Depository" => Depository, "Investment" => Investment, "Crypto" => Crypto,
-    "Property" => Property, "Vehicle" => Vehicle, "OtherAsset" => OtherAsset,
+    "Property" => Property, "Vehicle" => Vehicle, "CompanyStake" => CompanyStake, "OtherAsset" => OtherAsset,
     "CreditCard" => CreditCard, "Loan" => Loan, "OtherLiability" => OtherLiability
   }.freeze
 
@@ -374,6 +375,7 @@ class Family::DataImporter
 
           assign_property_details(accountable, accountable_data) if accountable.is_a?(Property)
           assign_vehicle_details(accountable, accountable_data) if accountable.is_a?(Vehicle)
+          accountable.assign_attributes(accountable_data.slice(*COMPANY_STAKE_DETAIL_ATTRIBUTES).compact) if accountable.is_a?(CompanyStake)
 
           account = @family.accounts.build(accountable: accountable)
         end

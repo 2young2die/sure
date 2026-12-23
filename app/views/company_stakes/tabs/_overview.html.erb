@@ -1,0 +1,43 @@
+<%# locals: (account:) %>
+
+<div class="grid grid-cols-3 gap-2">
+  <%= summary_card title: t(".company_value") do %>
+    <%= account.company_stake.company_value ? format_money(Money.new(account.company_stake.company_value, account.currency)) : t(".unknown") %>
+  <% end %>
+
+  <%= summary_card title: t(".shares") do %>
+    <%= company_shares_label(account.company_stake) || t(".unknown") %>
+  <% end %>
+
+  <%= summary_card title: t(".purchase_price") do %>
+    <%= format_money account.company_stake.purchase_price %>
+  <% end %>
+
+  <%= summary_card title: t(".current_price") do %>
+    <%= format_money account.balance_money %>
+  <% end %>
+
+  <%= summary_card title: t(".trend") do %>
+    <div class="flex items-center gap-1" style="color: <%= account.company_stake.trend.color %>">
+      <p class="text-xl font-medium">
+        <%= account.company_stake.trend.value %>
+      </p>
+
+      <p>(<%= account.company_stake.trend.percent %>%)</p>
+    </div>
+  <% end %>
+</div>
+
+<% share_value = account.company_stake.share_value(account.currency) %>
+<% if share_value && share_value != account.balance %>
+  <p class="text-secondary text-sm mt-2"><%= t(".manual_value_hint", amount: format_money(Money.new(share_value, account.currency))) %></p>
+<% end %>
+
+<div class="flex justify-center py-8">
+  <%= render DS::Link.new(
+    text: t(".edit_account_details"),
+    variant: "ghost",
+    href: edit_company_stake_path(account),
+    frame: :modal
+  ) %>
+</div>

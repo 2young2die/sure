@@ -161,6 +161,7 @@ de:
           debt_balance: Schuldenstand
           estimated_property_value: Geschätzter Immobilienwert
           estimated_vehicle_value: Geschätzter Fahrzeugwert
+          estimated_company_stake_value: Geschätzter Wert deiner Anteile
           holdings_value: Wert der Bestände
           loan_remaining_balance: Verbleibender Saldo
           remaining_principal_balance: Verbleibende Restschuld

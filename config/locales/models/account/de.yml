@@ -26,6 +26,7 @@ de:
       account/other_liability: Sonstige Verbindlichkeit
       account/property: Immobilie
       account/vehicle: Fahrzeug
+      account/company_stake: Kapitalgesellschaft
     errors:
       models:
         account:

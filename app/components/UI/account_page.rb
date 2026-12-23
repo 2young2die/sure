@@ -65,7 +65,7 @@ class UI::AccountPage < ApplicationComponent
       account.loan.amortizable? ? [ :activity, :overview, :schedule, :extra_repayments ] : [ :activity, :overview ]
     when "CreditCard"
       [ :activity, :overview ]
-    when "Property", "Vehicle"
+    when "Property", "Vehicle", "CompanyStake"
       [ :activity, :overview ]
     else
       [ :activity ]

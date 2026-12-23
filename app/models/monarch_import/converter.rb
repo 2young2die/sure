@@ -27,7 +27,7 @@ class MonarchImport::Converter
   LIABILITY_TYPES = %w[CreditCard Loan OtherLiability].freeze
   # Sure's balance calculator ignores transactions in these accounts (see
   # Balance::BaseCalculator), so only valuations set their balance.
-  VALUATION_ONLY_TYPES = %w[Property Vehicle OtherAsset OtherLiability].freeze
+  VALUATION_ONLY_TYPES = %w[Property Vehicle CompanyStake OtherAsset OtherLiability].freeze
 
   # What the person picked for one Monarch account. name is Monarch's, and
   # account_name what a new Sure account is called. target is an existing
