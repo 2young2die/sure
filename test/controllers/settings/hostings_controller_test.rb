@@ -869,6 +869,19 @@ class Settings::HostingsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the speech model is saved, and clearing it turns dictation off" do
+    with_self_hosting do
+      patch settings_hosting_url, params: { setting: { openai_speech_model: " speech-1 " } }
+      assert_equal "speech-1", Setting.openai_speech_model
+
+      get settings_hosting_url
+      assert_select "input[name='setting[openai_speech_model]'][value='speech-1']"
+
+      patch settings_hosting_url, params: { setting: { openai_speech_model: "" } }
+      assert Setting.openai_speech_model.blank?
+    end
+  end
+
   test "can update openai uri base and model together when self hosting is enabled" do
     with_self_hosting do
       patch settings_hosting_url, params: { setting: { openai_uri_base: "https://api.example.com/v1", openai_model: "gpt-4" } }

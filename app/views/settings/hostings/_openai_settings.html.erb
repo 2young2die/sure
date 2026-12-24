@@ -57,6 +57,18 @@
     <% end %>
   </p>
 
+  <%= form.text_field :openai_speech_model,
+                      label: t(".speech_model_label"),
+                      placeholder: t(".speech_model_placeholder"),
+                      value: Setting.openai_speech_model,
+                      autocomplete: "off",
+                      autocapitalize: "none",
+                      spellcheck: "false",
+                      inputmode: "text",
+                      disabled: ENV["OPENAI_SPEECH_MODEL"].present?,
+                      data: { "auto-submit-form-target": "auto" } %>
+  <p class="text-xs text-secondary mt-1"><%= t(".speech_model_help") %></p>
+
   <%= form.select :openai_json_mode,
                   options_for_select(
                     [

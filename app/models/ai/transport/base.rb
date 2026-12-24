@@ -39,7 +39,19 @@ class Ai::Transport::Base
     end
   end
 
+  # The text spoken in a WAV recording, "" when nobody speaks. `language` is an ISO 639-1 hint.
+  # Events carry the recording's size, never its sound.
+  def transcribe(model, audio:, language: nil, family: nil)
+    Ai::CallContext.call(feature: :transcribe, model:, family:, budget: endpoint.timeout_seconds) do
+      instrument("transcribe", model:, request: { bytes: audio.bytesize, language: }) do
+        attempt { run_transcribe(model, audio:, language:, timeout: within_budget(endpoint.timeout_seconds)) }
+      end
+    end
+  end
+
   private
+    def run_transcribe(_model, **) = raise(Ai::Error::Refused, "#{endpoint.protocol} endpoints can't transcribe")
+
     def run_probe(model, check, timeout:) = raise(NotImplementedError)
 
     # Sure retries, not RubyLLM: RubyLLM has no hook before a retry, so only here can a spent

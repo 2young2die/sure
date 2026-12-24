@@ -6,4 +6,15 @@ de:
     chat_form:
       placeholder: Frag mich etwas …
       disclaimer: "KI-Antworten dienen nur zur Information. Keine Finanzberatung!"
-      coming_soon: Kommt bald
+      dictate: Nachricht diktieren
+      stop_dictation: Diktat beenden
+      dictation:
+        starting: Mikrofon wird gestartet …
+        recording: Ich höre zu …
+        transcribing: Das Gesagte wird aufgeschrieben …
+        limit: Die Aufnahme wurde nach 3 Minuten beendet.
+        nothing_heard: Es wurde keine Sprache erkannt.
+        failed: Die Spracherkennung funktioniert gerade nicht. Der bisherige Text bleibt stehen.
+        denied: Das Mikrofon ist gesperrt. Erlaube es für diese Seite in deinem Browser.
+        no_microphone: Es wurde kein Mikrofon gefunden.
+        unsupported: Dein Browser erlaubt das Mikrofon nur über eine sichere Verbindung (https).

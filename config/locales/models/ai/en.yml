@@ -33,3 +33,4 @@ en:
       transaction_dates: Transaction dates
       transaction_names: Transaction names
       uploaded_document: The document you upload
+      voice_recording: Your voice, when you dictate a message

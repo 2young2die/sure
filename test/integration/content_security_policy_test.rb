@@ -125,9 +125,16 @@ class ContentSecurityPolicyTest < ActionDispatch::IntegrationTest
 
     assert_includes response.headers["Feature-Policy"], "camera 'none'"
     permissions = response.headers["Permissions-Policy"].split(", ")
-    %w[camera microphone geolocation usb payment fullscreen].each do |feature|
+    %w[camera geolocation usb payment fullscreen].each do |feature|
       assert_includes permissions, "#{feature}=()"
     end
+  end
+
+  test "opens the microphone to Sure's own pages only" do
+    get new_session_url
+
+    assert_includes response.headers["Feature-Policy"], "microphone 'self'"
+    assert_includes response.headers["Permissions-Policy"].split(", "), "microphone=(self)"
   end
 
   test "allows a plain-http generic S3 endpoint for images" do

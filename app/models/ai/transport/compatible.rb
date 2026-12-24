@@ -56,6 +56,39 @@ class Ai::Transport::Compatible < Ai::Transport::Base
       dimensions
     end
 
+    # Sent directly, as no usage tokens come back and servers differ in the optional parameters
+    # they refuse: only the file, the model and the language go out.
+    def run_transcribe(model, audio:, language:, timeout:)
+      url = "#{ruby_llm_api_base}/audio/transcriptions"
+      connection = Ai::Transport::Http.faraday(url, timeout:)
+      connection.request :multipart
+
+      mapping_errors do
+        response = connection.post(url) do |request|
+          request.headers.update(Ai::Transport::Http.headers(endpoint))
+          request.headers["Authorization"] = "Bearer #{endpoint.api_key}" if endpoint.api_key
+          request.headers["Content-Type"] = "multipart/form-data"
+          request.body = {
+            model: model.name, language:, file: Faraday::Multipart::FilePart.new(StringIO.new(audio), "audio/wav", "speech.wav")
+          }.compact
+        end
+        body = response.body.to_s.dup.force_encoding(Encoding::UTF_8).scrub
+        raise Ai::Error.from_status(response.status, "HTTP #{response.status}: #{body.truncate(300)}", body:) unless response.success?
+
+        transcript(body)
+      end
+    end
+
+    def transcript(body)
+      parsed = JSON.parse(body)
+      text = parsed["text"] if parsed.is_a?(Hash)
+      raise Ai::Error::InvalidOutput, "the transcription has no text" unless text.is_a?(String)
+
+      text.strip
+    rescue JSON::ParserError
+      raise Ai::Error::InvalidOutput, "the transcription isn't JSON"
+    end
+
     # OpenRouter keeps its own RubyLLM provider: only it round-trips reasoning_details
     # (Gemini's thought signatures). Every other compatible server is :openai.
     def ruby_llm_provider = endpoint.preset == :openrouter ? :openrouter : :openai

@@ -202,6 +202,9 @@ en:
         model_function_calling_help: "The AI assistant reads your data through function calls, so pick a model your provider documents as supporting tools/function calling. Models without it fail chat with an opaque provider error."
         model_function_calling_link: Check the configured model
         model_required_help: "Required when you set an API base URL: enter the model name your server uses, such as llama3.1 for Ollama."
+        speech_model_label: Speech Recognition Model (Optional)
+        speech_model_placeholder: "e.g. whisper-1"
+        speech_model_help: "Adds a microphone to the chat box, so you can dictate messages. Uses the access token and API base URL above; the server must offer /v1/audio/transcriptions. Leave blank to turn dictation off."
         json_mode_label: JSON Mode
         json_mode_auto: Auto (recommended)
         json_mode_strict: Strict (best for thinking models)

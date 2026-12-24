@@ -52,6 +52,9 @@ flowchart LR
   the family (the usage owner) and the call (the workflow), and `UsageSubscriber` writes one
   `llm_usages` row per request. A failed request's row takes its own error from the
   `request.ruby_llm` event (`Ai::Transport::Instrumenter`).
+- **Dictation bypasses RubyLLM.** `Compatible#transcribe` posts the recording itself, with only the
+  parameters every speech server takes. Its events carry the recording's size, never its sound, and
+  it writes no `llm_usages` row, as speech servers report no tokens.
 - **Never create `ruby_llm_usages`.** RubyLLM's ledger would then record every call a second time.
 
 **Tests**
@@ -112,6 +115,7 @@ flowchart LR
 | Feature | Lane | Needs | Consent row | Sends |
 |---|---|---|---|---|
 | `chat` | interactive | tools, streaming | Chat (user) | Your chat messages; The financial data the assistant looks up to answer; The text of statements stored in your vault |
+| `transcribe` | interactive | transcription | Chat (user) | Your voice, when you dictate a message |
 | `bill_setup` | interactive | structured_output | Bills (user) | Transaction dates; Transaction amounts; Transaction names; Your category names; The bill's current settings |
 | `extract_pdf` | prompt | structured_output | PDF import (user) | The document you upload |
 | `embed` | prompt | embedding | Documents (user) | Your uploaded documents, as whole files to a vector store or as text chunks to an embedding model |

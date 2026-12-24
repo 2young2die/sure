@@ -339,6 +339,7 @@ Rails.application.routes.draw do
 
   # AI chats
   resource :chat_reservation, only: :create
+  resource :chat_transcription, only: :create
 
   resources :chats do
     resources :messages, only: :create do

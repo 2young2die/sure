@@ -17,12 +17,13 @@ module AiTestHelper
       models = [
         Ai::Config::Model.new(endpoint: openai, name: "gpt-4.1-mini", capabilities: LLM_CAPABILITIES),
         Ai::Config::Model.new(endpoint: gpu, name: "qwen3-8b", capabilities: LLM_CAPABILITIES - %i[vision documents]),
+        Ai::Config::Model.new(endpoint: gpu, name: "qwen3-asr", capabilities: %i[transcription]),
         Ai::Config::Model.new(endpoint: embed, name: "nomic-embed-text", capabilities: %i[embedding], embedding_dimensions: 768),
         Ai::Config::Model.new(endpoint: jev, name: "jev-latest", capabilities: %i[judge calibrated_confidence]),
         Ai::Config::Model.new(endpoint: agent, name: "openclaw/main")
       ]
       routes = {
-        chat: %w[openai/gpt-4.1-mini agent/openclaw/main], bill_setup: %w[openai/gpt-4.1-mini],
+        chat: %w[openai/gpt-4.1-mini agent/openclaw/main], transcribe: %w[gpu/qwen3-asr], bill_setup: %w[openai/gpt-4.1-mini],
         extract_pdf: %w[openai/gpt-4.1-mini], embed: %w[embed/nomic-embed-text], categorize: %w[openai/gpt-4.1-mini],
         shadow_categorize: %w[jev/jev-latest], detect_merchants: %w[openai/gpt-4.1-mini],
         enhance_merchants: %w[openai/gpt-4.1-mini]

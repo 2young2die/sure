@@ -21,7 +21,7 @@ class Ai::LegacyEnvConfig
   # The inputs a snapshot depends on, so Ai::Config rebuilds when one changes.
   ENV_PREFIXES = %w[OPENAI_ ANTHROPIC_ LLM_ JEV_ EMBEDDING_ VECTOR_STORE_ EXTERNAL_ASSISTANT_].freeze
   SETTING_FIELDS = %i[
-    openai_access_token openai_uri_base openai_model openai_request_timeout anthropic_access_token anthropic_model
+    openai_access_token openai_uri_base openai_model openai_speech_model openai_request_timeout anthropic_access_token anthropic_model
     anthropic_base_url llm_provider jev_api_key jev_endpoint jev_model external_assistant_url external_assistant_token
     external_assistant_model external_assistant_agent_id
   ].freeze
@@ -40,20 +40,29 @@ class Ai::LegacyEnvConfig
     agent_model = external_assistant
     embed_model = embedding_model if %i[pgvector qdrant].include?(backend)
     embed_route_model = embed_route(backend, llm[:openai], embed_model)
+    speech = speech_model(llm[:openai])
 
     llm_models = reachable_llm_models(llm)
     routes = LLM_FEATURES.index_with { |feature| route_list(feature, llm_models) }
     routes[:chat] = route_list(:chat, llm_models + [ agent_model ].compact)
     routes[:categorize] = route_list(:categorize, [ jev_model, *llm_models ].compact, conditions: { jev_model => :jev_family })
     routes[:embed] = route_list(:embed, [ embed_route_model ].compact)
+    routes[:transcribe] = route_list(:transcribe, [ speech ].compact)
 
     endpoints = (llm.values.map(&:first) + [ jev_model, agent_model, embed_model ].compact.map(&:endpoint)).uniq
-    models = (llm_models + [ jev_model, agent_model, embed_model, embed_route_model ]).compact.uniq
+    models = (llm_models + [ jev_model, agent_model, embed_model, embed_route_model, speech ]).compact.uniq
 
     Ai::Config.new(endpoints:, models:, routes: routes.reject { |_, list| list.empty? }, vector_store_backend: backend)
   end
 
   private
+    # Dictation in the chat box: a speech model on the OpenAI endpoint, with its URL and key. Off
+    # until a model is named, as many compatible servers have none.
+    def speech_model(openai)
+      name = env("OPENAI_SPEECH_MODEL") || Setting.openai_speech_model.presence
+      Ai::Config::Model.new(endpoint: openai.first, name:, capabilities: %i[transcription]) if openai && name
+    end
+
     # [endpoint, model or nil]. A custom URL without a model gets an endpoint and no model, as
     # Provider::Registry builds no client for it (Setting.validate_openai_config!, #4408).
     def openai(vector_store:)

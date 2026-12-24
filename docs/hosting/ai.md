@@ -129,6 +129,20 @@ The amount of VRAM (GPU memory) you need depends on the model size:
 - You want to minimize ongoing costs
 - You need offline functionality
 
+## Dictating Chat Messages
+
+Name a speech recognition model to get a microphone in the chat box:
+
+```bash
+OPENAI_SPEECH_MODEL=whisper-1
+```
+
+or set **Settings → Self-Hosting → OpenAI → Speech Recognition Model**. It uses the same URL and key as the OpenAI-compatible provider, whose server must offer `/v1/audio/transcriptions` (OpenAI, LiteLLM, llama.cpp, vLLM and others do). It works alongside any chat provider.
+
+- While you speak, Sure transcribes the current sentence again about every second, so the text appears in the message box as you go, and once more at each pause for the final text. You can edit it before you send it. A recording lasts up to 3 minutes.
+- Pieces are 16 kHz mono WAV. Sure passes them on and stores no audio.
+- Browsers allow the microphone only over HTTPS (or on `localhost`). A reverse proxy that sets its own `Permissions-Policy` header must allow `microphone=(self)`.
+
 ## Cloud Providers
 
 Sure supports any OpenAI-compatible API endpoint. Here are tested providers:

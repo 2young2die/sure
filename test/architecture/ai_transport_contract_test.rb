@@ -236,6 +236,37 @@ class AiTransportContractTest < ActiveSupport::TestCase
     assert_raises(Ai::Error::InvalidOutput) { Ai::Transport.for(model_endpoint).probe(ai_model(endpoint: model_endpoint), :embedding) }
   end
 
+  test "a recording goes out with only the model, the language and the file, and its text comes back" do
+    sent = nil
+    stub_request(:post, "https://llm.example.test/v1/audio/transcriptions")
+      .with(headers: { "Authorization" => "Bearer test-key" }) { sent = _1 }
+      .to_return(status: 200, headers: JSON_HEADERS, body: { text: " Grüße \n" }.to_json)
+
+    events = capture_ai_events { assert_equal "Grüße", transcribe }
+
+    assert_match %r{\Amultipart/form-data; ?boundary=}, sent.headers["Content-Type"]
+    assert_equal %w[file language model], sent.body.b.scan(/ name="(\w+)"/).flatten.sort
+    assert_includes sent.body.b, 'filename="speech.wav"'
+    assert_includes sent.body.b, "RIFFsound"
+    assert_equal({ bytes: 9, language: "de" }, events.sole.payload[:request])
+  end
+
+  test "a failed transcription maps onto Ai::Error without the key" do
+    { 400 => Ai::Error::Refused, 401 => Ai::Error::Unauthorized, 429 => Ai::Error::RateLimited, 500 => Ai::Error::Upstream }.each do |status, error|
+      stub_request(:post, "https://llm.example.test/v1/audio/transcriptions").to_return(status:, body: "bad key test-key")
+      raised = assert_raises(error) { transcribe }
+      assert_not_includes raised.message, "test-key"
+    end
+
+    stub_request(:post, "https://llm.example.test/v1/audio/transcriptions").to_timeout
+    assert_raises(Ai::Error::Timeout, Ai::Error::Unreachable) { transcribe }
+
+    [ "{}", "<html>" ].each do |body|
+      stub_request(:post, "https://llm.example.test/v1/audio/transcriptions").to_return(status: 200, body:)
+      assert_raises(Ai::Error::InvalidOutput) { transcribe }
+    end
+  end
+
   test "a models list with an entry that isn't an object is InvalidOutput" do
     Ai::Transport::Http.stubs(:openai_client).returns(stub(models: stub(list: { "data" => [ nil ] })))
     model_endpoint = ai_endpoint(name: "listing", base_url: "https://llm.example.test/v1")
@@ -267,6 +298,11 @@ class AiTransportContractTest < ActiveSupport::TestCase
   end
 
   private
+    def transcribe
+      model_endpoint = ai_endpoint(base_url: "https://llm.example.test")
+      Ai::Transport.for(model_endpoint).transcribe(ai_model(endpoint: model_endpoint), audio: "RIFFsound".b, language: "de")
+    end
+
     def endpoint(protocol, **attributes)
       ai_endpoint(name: "contract", api_key: "test-secret-value-1", **TRANSPORTS.fetch(protocol)[:endpoint], **attributes)
     end

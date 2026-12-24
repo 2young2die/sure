@@ -6,4 +6,15 @@ en:
     chat_form:
       placeholder: "Ask anything ..."
       disclaimer: "AI responses are informational only. Not financial advice!"
-      coming_soon: Coming soon
+      dictate: Dictate a message
+      stop_dictation: Stop dictating
+      dictation:
+        starting: Starting the microphone …
+        recording: Listening …
+        transcribing: Writing down what you said …
+        limit: The recording stopped after 3 minutes.
+        nothing_heard: No speech was recognized.
+        failed: Speech recognition isn't working right now. The text so far is still there.
+        denied: The microphone is blocked. Allow it for this page in your browser.
+        no_microphone: No microphone was found.
+        unsupported: Your browser only allows the microphone over a secure connection (https).

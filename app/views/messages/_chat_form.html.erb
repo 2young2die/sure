@@ -1,36 +1,57 @@
 <%# locals: (chat: nil, message_hint: nil) %>
 
-<div id="chat-form" class="space-y-2"
-     data-controller="chat-reservation"
-     data-chat-reservation-url-value="<%= chat_reservation_path %>">
+<% dictation = ai_feature_available?(:transcribe) %>
+
+<%= tag.div id: "chat-form", class: "space-y-2",
+            data: {
+              controller: class_names("chat-reservation", "speech-input": dictation),
+              chat_reservation_url_value: chat_reservation_path,
+              **(dictation ? {
+                speech_input_url_value: chat_transcription_path,
+                speech_input_worklet_url_value: asset_path("worklets/pcm_recorder.js"),
+                speech_input_messages_value: t(".dictation")
+              } : {})
+            } do %>
   <div class="chat-reservation" role="status" aria-live="polite"></div>
 
   <% model = chat && chat.persisted? ? [chat, Message.new] : Chat.new %>
 
   <%= form_with model: model,
                 class: "flex items-center lg:flex-col lg:items-stretch gap-2 bg-container px-2 py-1.5 rounded-full lg:rounded-lg shadow-border-xs",
-                data: { chat_target: "form", action: "submit->chat-reservation#hide" } do |f| %>
+                data: { chat_target: "form", action: class_names("submit->chat-reservation#hide", "submit->speech-input#cancel": dictation) } do |f| %>
 
     <%# In the future, this will be a dropdown with different AI models %>
     <%= f.hidden_field :ai_model, value: default_ai_model %>
 
     <%= f.text_area :content, placeholder: t(".placeholder"), value: message_hint, autofocus: message_hint.present?,
                   class: "w-full border-0 focus:ring-0 text-sm resize-none px-1 bg-transparent",
-                  data: { chat_target: "input", action: "input->chat#autoResize focus->chat-reservation#hold input->chat-reservation#hold keydown->chat#handleInputKeyDown" },
+                  data: { chat_target: "input", speech_input_target: "input", action: "input->chat#autoResize focus->chat-reservation#hold input->chat-reservation#hold #{"input->speech-input#edited " if dictation}keydown->chat#handleInputKeyDown" },
                   rows: 1 %>
 
-    <div class="flex items-center justify-between gap-1">
-      <div class="items-center gap-1 hidden lg:flex">
-        <%# These are disabled for now, but in the future, will all open specific menus with their own context and search %>
-        <% ["plus", "command", "at-sign", "mouse-pointer-click"].each do |icon| %>
-          <%= icon(icon, as_button: true, disabled: true, class: "cursor-not-allowed", title: t(".coming_soon")) %>
-        <% end %>
-      </div>
+    <div class="flex items-center justify-end gap-1">
+      <% if dictation %>
+        <div hidden class="flex flex-1 min-w-0 items-center gap-2 px-1 text-secondary" data-speech-input-target="meter">
+          <div class="flex flex-1 min-w-0 items-center justify-end gap-0.5 h-5 overflow-hidden" aria-hidden="true">
+            <% 40.times do |index| %>
+              <span class="<%= class_names("w-0.5 h-0.5 shrink-0 rounded-full bg-current transition-all", "hidden lg:block": index < 32) %>" data-speech-input-target="bar"></span>
+            <% end %>
+          </div>
+          <span class="hidden lg:inline text-xs tabular-nums whitespace-nowrap" data-speech-input-target="time">0:00</span>
+        </div>
+        <%= icon("mic", as_button: true, title: t(".dictate"), aria_label: t(".dictate"),
+                data: { speech_input_target: "start", action: "speech-input#start" }) %>
+        <%= render DS::Button.new(variant: :icon_inverse, icon: "square", hidden: true, class: "shrink-0", title: t(".stop_dictation"), aria_label: t(".stop_dictation"),
+                                  data: { speech_input_target: "stop", action: "speech-input#stop" }) %>
+      <% end %>
 
       <%= icon("arrow-up", as_button: true, type: "submit",
               data: { chat_target: "submit" }) %>
     </div>
   <% end %>
 
+  <% if dictation %>
+    <p hidden class="text-xs text-secondary" role="status" data-speech-input-target="status"></p>
+  <% end %>
+
   <p class="text-xs text-secondary"><%= t(".disclaimer") %></p>
-</div>
+<% end %>

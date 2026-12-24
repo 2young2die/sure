@@ -3,7 +3,7 @@ require "test_helper"
 class Ai::LegacyEnvConfigTest < ActiveSupport::TestCase
   # Cleared in every test, so the host's environment can't leak in.
   AI_VARIABLES = %w[
-    OPENAI_ACCESS_TOKEN OPENAI_URI_BASE OPENAI_MODEL OPENAI_REQUEST_TIMEOUT OPENAI_EXTRA_HEADERS
+    OPENAI_ACCESS_TOKEN OPENAI_URI_BASE OPENAI_MODEL OPENAI_SPEECH_MODEL OPENAI_REQUEST_TIMEOUT OPENAI_EXTRA_HEADERS
     OPENAI_SUPPORTS_RESPONSES_ENDPOINT OPENAI_SUPPORTS_PDF_PROCESSING ANTHROPIC_ACCESS_TOKEN ANTHROPIC_API_KEY
     ANTHROPIC_BASE_URL ANTHROPIC_MODEL ANTHROPIC_REQUEST_TIMEOUT LLM_PROVIDER JEV_API_KEY JEV_ENDPOINT JEV_MODEL
     JEV_REQUEST_TIMEOUT CATEGORIZATION_PROVIDER VECTOR_STORE_PROVIDER EMBEDDING_URI_BASE EMBEDDING_ACCESS_TOKEN
@@ -77,6 +77,20 @@ class Ai::LegacyEnvConfigTest < ActiveSupport::TestCase
     config = build
     assert_equal "sk-setting", config.endpoint(:openai_compatible).api_key
     assert_equal "gpt-4.1-mini", first_model(config, :bill_setup).name
+  end
+
+  test "a speech model transcribes on the OpenAI endpoint, with its URL and key" do
+    llm = { "OPENAI_ACCESS_TOKEN" => "key", "OPENAI_URI_BASE" => "https://gateway.example.test", "OPENAI_MODEL" => "qwen3:8b" }
+    assert_empty build(llm).routes_for(:transcribe)
+    assert_empty build("OPENAI_SPEECH_MODEL" => "speech-1").routes_for(:transcribe), "no server, no speech"
+
+    model = first_model(build(llm.merge("OPENAI_SPEECH_MODEL" => "speech-1")), :transcribe)
+    assert_equal "speech-1", model.name
+    assert_equal %w[transcription], model.capabilities
+    assert_equal "openai_compatible", model.endpoint.name
+
+    Setting.openai_speech_model = "saved-speech"
+    assert_equal "saved-speech", first_model(build(llm), :transcribe).name
   end
 
   test "LLM_PROVIDER puts its provider first in every LLM route" do

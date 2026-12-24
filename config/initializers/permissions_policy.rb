@@ -3,9 +3,10 @@
 # Define an application-wide HTTP permissions policy. For further
 # information see: https://developers.google.com/web/updates/2018/06/feature-policy
 #
-# This app never uses camera/microphone/usb/geolocation/payment/fullscreen
-# APIs (verified by grepping app/javascript for their JS entry points), so
-# those are locked to :none.
+# This app never uses camera/usb/geolocation/payment/fullscreen APIs (verified
+# by grepping app/javascript for their JS entry points), so those are locked to
+# :none. The microphone is open to Sure's own pages only, for dictating chat
+# messages (speech_input_controller.js); the browser still asks the user.
 #
 # WebAuthn/passkeys (app/javascript/controllers/webauthn_*_controller.js) are
 # deliberately NOT restricted here: this Rails version's PermissionsPolicy
@@ -18,11 +19,12 @@
 # Rails only sends this policy as the legacy Feature-Policy header, which
 # Firefox and Safari ignore, so the same list also goes out as
 # Permissions-Policy (each feature disabled with an empty allowlist).
-disabled_features = %i[camera microphone geolocation usb payment fullscreen]
+disabled_features = %i[camera geolocation usb payment fullscreen]
 
 Rails.application.config.permissions_policy do |policy|
   disabled_features.each { |feature| policy.public_send(feature, :none) }
+  policy.microphone :self
 end
 
 Rails.application.config.action_dispatch.default_headers["Permissions-Policy"] =
-  disabled_features.map { |feature| "#{feature}=()" }.join(", ")
+  [ *disabled_features.map { |feature| "#{feature}=()" }, "microphone=(self)" ].join(", ")

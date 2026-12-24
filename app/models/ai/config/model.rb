@@ -1,6 +1,6 @@
 # A model on an endpoint, with what it can do.
 class Ai::Config::Model < Data.define(:endpoint, :name, :capabilities, :embedding_dimensions)
-  CAPABILITIES = %w[tools vision documents ocr thinking streaming structured_output embedding judge calibrated_confidence].freeze
+  CAPABILITIES = %w[tools vision documents ocr thinking streaming structured_output embedding transcription judge calibrated_confidence].freeze
 
   def initialize(endpoint:, name:, capabilities: [], embedding_dimensions: nil)
     capabilities = Array(capabilities).map(&:to_s).uniq.freeze

@@ -102,6 +102,9 @@ de:
         model_required_help: "Erforderlich, wenn du eine API-Basis-URL festlegst: Gib den Modellnamen ein, den dein Server verwendet, etwa llama3.1 für Ollama."
         model_function_calling_help: Der KI-Assistent liest deine Daten mithilfe von Funktionsaufrufen. Wähl daher ein Modell, das laut Dokumentation deines Anbieters Tools beziehungsweise Function Calling unterstützt. Ohne diese Unterstützung schlägt der Chat mit einer wenig aussagekräftigen Fehlermeldung des Anbieters fehl.
         model_function_calling_link: Konfiguriertes Modell prüfen
+        speech_model_label: Spracherkennungsmodell (optional)
+        speech_model_placeholder: "z. B. whisper-1"
+        speech_model_help: "Blendet im Chat ein Mikrofon ein, damit du Nachrichten diktieren kannst. Nutzt das Zugriffstoken und die API-Basis-URL von oben. Der Server muss /v1/audio/transcriptions anbieten. Leer lassen, um das Diktieren auszuschalten."
         json_mode_label: JSON-Modus
         json_mode_auto: Auto (empfohlen)
         json_mode_strict: Streng (am besten für Denk-Modelle)
